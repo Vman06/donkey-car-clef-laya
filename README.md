@@ -1,5 +1,15 @@
 # DonkeyCar Unity with LAYA and CLEF
 
+## Demo
+## LAYA Driving
+
+![LAYA autonomous driving](videos/laya_donkey_car.gif)
+
+## CLEF Driving
+
+![CLEF autonomous driving](videos/clef_donkey_car.gif)
+
+
 ## Run LAYA on Windows
 
 Open PowerShell. The following commands use the local simulator and the Python version recorded for the project. Start Unity only once and run one driving client at a time.
