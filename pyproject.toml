@@ -1,0 +1,18 @@
+[project]
+name = "laya-donkey-sim"
+version = "0.1.0"
+description = "LAYA assisted driving controller for DonkeyCar Unity simulator"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "numpy>=1.26",
+    "pillow>=10",
+    "laya",
+    "typesafe-sdk==0.7.6",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
