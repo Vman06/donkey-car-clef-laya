@@ -5,6 +5,8 @@
 
 ![LAYA autonomous driving](videos/laya_donkey_car.gif)
 
+![LAYA autonomous driving](videos/laya_donkey_car_waveshare.gif)
+
 ## CLEF Driving
 
 ![CLEF autonomous driving](videos/clef_donkey_car.gif)
