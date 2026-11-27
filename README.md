@@ -1,84 +1,499 @@
-# DonkeyCar Unity with LAYA and CLEF
+# Autonomous Driving with LAYA & CLEF
 
-## Demo
-## LAYA Driving
+An experimental autonomous driving project integrating **LAYA** and **CLEF Flash** with the DonkeyCar Unity Simulator.
+
+The project explores using AI decision models alongside traditional feedback controllers for autonomous vehicle navigation, steering correction, speed regulation, and driving-risk assessment.
+
+Python dependencies are managed using **Astral uv**.
+
+## Demonstrations
+
+### LAYA — Waveshare Track
 
 ![LAYA autonomous driving](videos/laya_donkey_car.gif)
 
 ![LAYA autonomous driving](videos/laya_donkey_car_waveshare.gif)
 
-## CLEF Driving
+[Watch Full LAYA Demonstration](videos/Laya_waveshare.mp4)
+
+### CLEF — Waveshare Track
 
 ![CLEF autonomous driving](videos/clef_donkey_car.gif)
 
+[Watch Full CLEF Demonstration](videos/Clef_waveshare.mp4)
 
-## Run LAYA on Windows
+*The GIFs play automatically when viewing the README on GitHub, provided the converted GIF files have been committed.*
 
-Open PowerShell. The following commands use the local simulator and the Python version recorded for the project. Start Unity only once and run one driving client at a time.
+---
 
-```powershell
-cd C:\Users\aarya\PycharmProjects\clef_donkey_uv
-$env:Path = "$HOME\.local\bin;$env:Path"
-uv sync --locked --python 3.12 --extra dev
-uv run python -m pytest -q
-Start-Process ..\DonkeySimWin\donkey_sim.exe -ArgumentList '-port','9091'
-uv run python main.py --mode laya --source cte --scene generated_track --hz 10 --duration 90
-```
+## Project Overview
 
-The client connects to 127.0.0.1 on TCP port 9091. For a headless run add '-batchmode' to the simulator arguments. LAYA loads the convaiinnovations/laya typed-decisions checkpoint in the background. The first load needs the model files. Once cached, set $env:HF_HUB_OFFLINE = '1' to run offline. Ctrl+C ends the run. Each run writes a timestamped CSV under results.
+The autonomous driving system combines:
 
-## Configure CLEF with Ollama
+- **DonkeyCar Unity Simulator** — Provides a simulated driving environment, camera images, vehicle speed, and cross-track error (CTE).
+- **LAYA** — Makes typed decisions about steering corrections, driving pace, and risk.
+- **CLEF Flash** — Provides asynchronous driving-risk assessments and speed recommendations through Ollama.
+- **Feedback Controller** — Calculates continuous steering and throttle commands from the available observations.
+- **Safety Controller** — Applies collision checks, steering limits, and off-track protection.
+- **Telemetry Logging** — Records driving behavior for evaluation and comparison.
 
-Start the local Ollama service. Both aliases below were present on this machine and reported num_ctx 4096. The live CLEF comparison used the Flash alias.
-
-| Ollama alias | Parent | Size | Quantization |
-|---|---|---:|---|
-| clef-flash-4k | clef-flash:latest | 9.1B | Q8_0 |
-| clef-4k | clef:latest | 27B | Q4_K_M |
-
-```powershell
-ollama list
-ollama show clef-flash-4k --modelfile
-ollama show clef-4k --modelfile
-$env:TYPESAFE_BASE_URL = 'http://localhost:11434'
-$env:TYPESAFE_API_KEY = 'ollama'
-$env:TYPESAFE_DEFAULT_MODEL = 'clef-flash-4k'
-uv run python main.py --mode clef --source cte --scene generated_track --hz 10 --duration 30
-```
-
-To select the larger model, set TYPESAFE_DEFAULT_MODEL to clef-4k and repeat the command. If an alias is missing and its parent is installed, create a Modelfile containing the following two lines. Run `ollama create clef-flash-4k -f Modelfile`. For the larger configuration substitute clef:latest as the parent and clef-4k as the alias.
+### System Architecture
 
 ```text
-FROM clef-flash:latest
+DonkeyCar Unity Simulator
+          |
+          v
+    TCP Connection
+          |
+          v
+    Sensor Telemetry
+    - Camera images
+    - Vehicle speed
+    - Cross-track error
+    - Collision status
+          |
+          v
+    Sensor Processing
+          |
+          v
+    Driving Controller
+          |
+          +------------------+
+          |                  |
+          v                  v
+    Feedback Control    AI Decision Model
+                        LAYA / CLEF
+          |                  |
+          +------------------+
+          |
+          v
+    Safety Validation
+          |
+          v
+   Steering / Throttle
+          |
+          v
+    Unity Simulator
+```
+
+AI recommendations are advisory and subject to deterministic safety constraints.
+
+---
+
+## Installation & Requirements
+
+### 1. Install Astral uv
+
+[Official uv Installation Guide](https://docs.astral.sh/uv/getting-started/installation/)
+
+**Windows — PowerShell**
+
+```powershell
+winget install --id astral-sh.uv -e
+```
+
+Alternatively:
+
+```powershell
+irm https://astral.sh/uv/install.ps1 | iex
+```
+
+**macOS — Terminal**
+
+Using Homebrew:
+
+```bash
+brew install uv
+```
+
+Or the official installer:
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+Verify installation:
+
+```bash
+uv --version
+```
+
+### 2. Download DonkeyCar Unity Simulator
+
+**[Download DonkeyCar Simulator — GitHub Releases](https://github.com/tawnkramer/gym-donkeycar/releases)**
+
+**[Official DonkeyCar Simulator Documentation](https://docs.donkeycar.com/guide/deep_learning/simulator/)**
+
+**Windows**
+
+1. Download the compatible Windows simulator release.
+2. Extract the archive.
+3. Launch the Unity simulator executable.
+
+**macOS**
+
+1. Download a compatible macOS simulator release, if available.
+2. Extract the archive.
+3. Launch the simulator application.
+4. If macOS blocks the application, review its permissions under System Settings → Privacy & Security.
+
+macOS compatibility depends on the simulator release and processor architecture.
+
+The Python client connects to the simulator using TCP, typically at:
+
+```text
+127.0.0.1:9091
+```
+
+### 3. Clone the Repository
+
+```bash
+git clone https://github.com/YOUR_USERNAME/YOUR_REPOSITORY.git
+cd YOUR_REPOSITORY
+```
+
+Replace the placeholder with your actual GitHub repository URL.
+
+### 4. Install Python Dependencies
+
+The project uses Python 3.12.
+
+**Windows and macOS**
+
+```bash
+uv python install 3.12
+uv sync --python 3.12
+uv sync --extra dev
+```
+
+Install LAYA if it is not already declared in the project dependencies:
+
+```bash
+uv add laya
+```
+
+Verify the environment:
+
+```bash
+uv run python --version
+```
+
+---
+
+## Running the Simulator
+
+Launch DonkeyCar Unity before executing the Python commands.
+
+### Baseline Controller
+
+Runs the deterministic driving controller without AI recommendations.
+
+```bash
+uv run python main.py --mode baseline --source cte --scene generated_track --hz 10 --duration 300
+```
+
+### LAYA Autonomous Driving
+
+Runs the simulator with asynchronous LAYA decision-making.
+
+```bash
+uv run python main.py --mode laya --source cte --scene generated_track --hz 10 --duration 300
+```
+
+The first run may download and initialize the LAYA checkpoint.
+
+LAYA evaluates:
+
+| Decision | Outputs |
+|---|---|
+| Steering | Left / Follow / Right |
+| Driving pace | Normal / Slow / Stop |
+| Driving risk | Numerical score |
+
+The underlying controller continues handling continuous steering and throttle updates. LAYA's steering recommendations are bounded and may be ignored when stale or unreliable.
+
+### CLEF Autonomous Driving
+
+CLEF uses Ollama to run a local decision model.
+
+**[Download Ollama](https://ollama.com/download)**
+
+The CLEF configuration and commands are described below.
+
+---
+
+## CLEF Flash — Memory Configuration
+
+### Why use `clef-flash-4k`?
+
+This project uses a custom **`clef-flash-4k`** configuration rather than the default `clef-flash` model.
+
+The default configuration uses a 16,384-token context window, which caused GPU out-of-memory errors during testing on an NVIDIA RTX 4070 Ti with 12 GB VRAM.
+
+Reducing the context to **4,096 tokens** allowed the model to initialize successfully.
+
+### 1. Download CLEF Flash
+
+```bash
+ollama pull clef-flash
+```
+
+### 2. Create a Custom Model
+
+Create a file named `Modelfile`:
+
+```dockerfile
+FROM clef-flash
 PARAMETER num_ctx 4096
 ```
 
-## Compare driving modes
+### 3. Build the Modified Model
 
-```powershell
-foreach ($mode in 'baseline','laya','clef') {
-    uv run python main.py --mode $mode --source cte --scene generated_track --hz 10 --duration 30
-}
+```bash
+ollama create clef-flash-4k -f Modelfile
 ```
 
-Start each trial from the same spawn point. CTE measures lateral displacement from the track. On generated_track, positive steering increased CTE in a controlled test. The controller opposes displacement and uses its rate of change to damp heading errors. The target speed is 0.55 simulator speed units. Camera-only driving is available with --source vision and depends on road color and lighting.
+### 4. Verify Configuration
 
-All modes share collision braking, off-track braking and a stale-telemetry watchdog. A position jump or telemetry gap clears steering history. CLEF advises pace. LAYA can also apply a small steering adjustment when confidence reaches 0.55. The controller ignores advice older than 0.8 seconds or more than 16 telemetry frames behind.
+```bash
+ollama show clef-flash-4k --parameters
+```
 
-For each CSV, compare mean absolute cte, maximum absolute cte, speed, status and active_node. Changes in episode_start flag controller history invalidation. A populated advice column identifies a frame with fresh advice. A latency value alone only shows that inference completed.
+Expected output:
 
-| Live 30-second run | Mean absolute CTE | Peak absolute CTE | Frames with fresh advice |
-|---|---:|---:|---:|
-| Baseline | 0.428 | 1.453 | 0/300 |
-| LAYA | 0.429 | 1.460 | 62/300 |
-| CLEF Flash 4K | 0.431 | 1.489 | 0/300 |
+```text
+num_ctx                        4096
+```
 
-All three trials reached node 61 with every recorded frame in driving status. CLEF completed inference, but its replies exceeded the freshness window. These single runs establish operation on this setup. More trials are needed to rank the advisors.
+### 5. Configure Ollama for TypeSafe
 
-## Simulation Demonstrations
+**Windows — PowerShell**
 
-### LAYA — Waveshare Track
-[Watch LAYA Driving](videos/Laya_waveshare.mp4)
+```powershell
+$env:TYPESAFE_BASE_URL = "http://localhost:11434"
+$env:TYPESAFE_API_KEY = "ollama"
+$env:TYPESAFE_DEFAULT_MODEL = "clef-flash-4k"
+```
 
-### CLEF — Waveshare Track
-[Watch CLEF Driving](videos/Clef_waveshare.mp4)
+**macOS — Terminal**
+
+```bash
+export TYPESAFE_BASE_URL=http://localhost:11434
+export TYPESAFE_API_KEY=ollama
+export TYPESAFE_DEFAULT_MODEL=clef-flash-4k
+```
+
+### 6. Run CLEF
+
+For versions of the project that support CLEF mode:
+
+```bash
+uv run python main.py --mode clef --source cte --scene generated_track --hz 10 --duration 300
+```
+
+Check the supported modes using:
+
+```bash
+uv run python main.py --help
+```
+
+Some LAYA-only versions support `baseline` and `laya` but do not expose `clef` mode.
+
+### Memory Considerations
+
+Reducing the context window lowers context-related memory requirements but does not reduce the model's parameter memory footprint.
+
+On systems with insufficient VRAM, Ollama may partially offload model computation to system RAM, increasing inference latency.
+
+**Tested configuration:**
+
+- GPU: NVIDIA RTX 4070 Ti
+- VRAM: 12 GB
+- CLEF model: `clef-flash-4k`
+- Context window: 4,096 tokens
+
+The configuration successfully initialized and produced CLEF predictions on this hardware. This does not guarantee the same performance on other machines.
+
+On macOS, performance depends on available unified memory, processor architecture, and Ollama compatibility.
+
+---
+
+## Available Simulation Tracks
+
+Example scenes reported by the Unity simulator include:
+
+| Scene | Identifier |
+|---|---|
+| Generated Track | `generated_track` |
+| Generated Road | `generated_road` |
+| Waveshare | `waveshare` |
+| Warehouse | `warehouse` |
+| SparkFun AVC | `sparkfun_avc` |
+| Mini Monaco | `mini_monaco` |
+| Mountain Track | `mountain_track` |
+
+For example, to test LAYA on the Waveshare track:
+
+```bash
+uv run python main.py --mode laya --source cte --scene waveshare --hz 10 --duration 300
+```
+
+Track availability depends on the simulator release.
+
+---
+
+## Command-Line Arguments
+
+| Argument | Description |
+|---|---|
+| `--mode` | Selects baseline, LAYA, or CLEF when supported |
+| `--source cte` | Uses simulator cross-track error |
+| `--source vision` | Uses camera-based road detection |
+| `--scene` | Chooses the Unity track |
+| `--hz` | Sets controller update frequency |
+| `--duration` | Sets simulation duration in seconds |
+| `--host` | Simulator host address |
+| `--port` | Simulator TCP port |
+| `--log-dir` | Output directory for telemetry logs |
+
+### Example: Five-Minute LAYA Test
+
+```bash
+uv run python main.py --mode laya --source cte --scene waveshare --hz 10 --duration 300
+```
+
+---
+
+## Driving and Safety
+
+### Cross-Track Error
+
+Cross-track error (CTE) measures the car's lateral displacement from the track reference path.
+
+The feedback controller uses CTE to calculate steering corrections.
+
+### Steering Control
+
+The deterministic controller may use:
+
+- Proportional feedback
+- Derivative feedback
+- Error smoothing
+- Steering rate limits
+- Steering saturation limits
+
+These methods help reduce abrupt steering changes.
+
+### AI Decision-Making
+
+LAYA produces steering and pace recommendations. CLEF provides pace and risk recommendations.
+
+The models do not replace the low-level driving controller.
+
+### Safety Measures
+
+The project incorporates:
+
+- Collision detection
+- Off-track protection
+- Throttle limits
+- Steering constraints
+- Stale-advice rejection
+- Conservative fallback behavior
+
+These controls are intended for simulation experimentation and do not establish real-world vehicle safety.
+
+---
+
+## Testing
+
+Run the unit tests using uv:
+
+```bash
+uv run python -m pytest
+```
+
+The tests check selected driving-controller functionality.
+
+Passing unit tests does not guarantee successful autonomous track completion.
+
+## Telemetry and Benchmarking
+
+Simulation results are saved to the `results/` directory as CSV files.
+
+Example:
+
+```text
+results/
+├── baseline_YYYYMMDD_HHMMSS.csv
+├── laya_YYYYMMDD_HHMMSS.csv
+└── clef_YYYYMMDD_HHMMSS.csv
+```
+
+Recorded fields may include:
+
+- Vehicle speed
+- Cross-track error
+- Steering and throttle
+- Collision events
+- Controller status
+- AI recommendations
+- AI inference latency
+- Inference errors
+
+For meaningful comparisons, test baseline, LAYA, and CLEF under equivalent simulator conditions.
+
+Useful evaluation metrics include average absolute CTE, off-track events, track progress, mean speed, and inference latency.
+
+---
+
+## Project Structure
+
+```text
+.
+├── main.py
+├── driving.py
+├── sim_protocol.py
+├── laya_advisor.py
+├── clef_advisor.py
+├── pyproject.toml
+├── uv.lock
+├── README.md
+├── tests/
+├── videos/
+│   ├── Laya_waveshare.mp4
+│   ├── Clef_waveshare.mp4
+│   ├── Laya_waveshare.gif
+│   └── Clef_waveshare.gif
+└── results/
+```
+
+The exact files present may vary depending on the project version. The GIF files must be generated separately if they have not already been added.
+
+---
+
+## Limitations
+
+This is an experimental research prototype.
+
+- LAYA and CLEF are general-purpose decision models, not specialized end-to-end driving models.
+- Camera road detection depends on track appearance and lighting.
+- Simulator CTE provides information unavailable to a camera-only physical vehicle.
+- Driving performance depends on controller calibration.
+- AI inference latency can affect recommendation freshness.
+- The simulator may reset the vehicle after off-track events.
+- Successful inference does not guarantee reliable driving performance.
+
+## References
+
+- [LAYA GitHub Repository](https://github.com/nandhakishorm/laya)
+- [DonkeyCar Simulator Documentation](https://docs.donkeycar.com/guide/deep_learning/simulator/)
+- [DonkeyCar Gym Releases](https://github.com/tawnkramer/gym-donkeycar/releases)
+- [Astral uv Documentation](https://docs.astral.sh/uv/)
+- [Ollama](https://ollama.com/)
+
+---
+
+## Disclaimer
+
+This project is intended for research, education, and simulation testing only. The control algorithms have not been validated for use in real vehicles.
